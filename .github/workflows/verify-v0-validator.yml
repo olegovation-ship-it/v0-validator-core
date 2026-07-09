@@ -57,14 +57,19 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Lean build via lean-action
+      - name: Setup Lean via lean-action
         uses: leanprover/lean-action@v1
         with:
           auto-config: false
-          build: true
+          build: false
           test: false
           lint: false
           use-github-cache: false
+
+      - name: Generate Lake manifest and build
+        run: |
+          lake update
+          lake build
 
       - name: Capture Lean versions and hashes
         if: always()
