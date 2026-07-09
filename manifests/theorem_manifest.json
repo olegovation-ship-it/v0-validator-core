@@ -1,0 +1,18 @@
+{
+  "package": "V0-Validator-Core-v0.11-ci",
+  "lean_module": "V0ValidatorCore",
+  "coq_module": "V0ValidatorCore",
+  "theorems": [
+    "historical_firewall",
+    "dle_requires_history",
+    "dle_excludes_live_given_not_live",
+    "live_retired_disjoint_no_conflict",
+    "activation_intro_preserves_truth",
+    "residual_support_firewall",
+    "propagation_requires_link",
+    "two_step_propagation",
+    "robust_obstruction_inheritance",
+    "manifest_identity",
+    "no_live_after_retire_rule"
+  ]
+}

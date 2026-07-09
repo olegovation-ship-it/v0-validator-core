@@ -1,0 +1,19 @@
+{
+  "required_top_level_keys": [
+    "carriers",
+    "registers",
+    "dom_has",
+    "links"
+  ],
+  "carrier_sorts": [
+    "Sec",
+    "ResMark",
+    "Manifest"
+  ],
+  "link_types": [
+    "ResidueLink",
+    "MemoryLink",
+    "CausalLink",
+    "ComposedLink"
+  ]
+}

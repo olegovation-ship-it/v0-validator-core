@@ -1,0 +1,29 @@
+{
+  "carriers": {
+    "A": "Sec",
+    "B": "Sec",
+    "rB": "ResMark",
+    "SAB": "Manifest"
+  },
+  "registers": [
+    "rho_pres",
+    "rho_rad",
+    "rho_memory"
+  ],
+  "dom_has": [
+    {
+      "carrier": "rB",
+      "register": "rho_rad",
+      "context": "A"
+    }
+  ],
+  "links": [
+    {
+      "type": "ResidueLink",
+      "source": "B",
+      "target": "rB",
+      "register": "rho_rad",
+      "context": "A"
+    }
+  ]
+}

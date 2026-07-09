@@ -1,0 +1,139 @@
+name: V0 Validator Compiler Verification
+
+on:
+  push:
+    branches: ["main"]
+  pull_request:
+    branches: ["main"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  static-and-schema:
+    name: Static audit and schema validation
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Python version
+        run: python3 --version | tee python_version.txt
+
+      - name: Static no-placeholder audit
+        run: |
+          mkdir -p verification_logs
+          python3 scripts/static_audit.py 2>&1 | tee verification_logs/static_audit.log
+
+      - name: Schema-level finite-model validation
+        run: |
+          python3 scripts/schema_validate.py \
+            --schema schemas/finite_model_schema.json \
+            --model examples/sample_finite_model.json \
+            2>&1 | tee verification_logs/schema_validate.log
+
+      - name: Hash sources and manifests
+        run: |
+          mkdir -p verification_hashes
+          sha256sum README.md Makefile lakefile.lean lean-toolchain _CoqProject proof_mirrors/* scripts/* schemas/* examples/* manifests/* \
+            | tee verification_hashes/source_manifest_sha256.txt
+
+      - name: Upload static verification logs
+        uses: actions/upload-artifact@v4
+        with:
+          name: static-schema-verification-logs
+          path: |
+            verification_logs/
+            verification_hashes/
+            python_version.txt
+          retention-days: 30
+
+  lean:
+    name: Lean 4 verification
+    runs-on: ubuntu-latest
+    needs: static-and-schema
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lean build via lean-action
+        uses: leanprover/lean-action@v1
+        with:
+          auto-config: false
+          build: true
+          test: false
+          lint: false
+          use-github-cache: false
+
+      - name: Capture Lean versions and hashes
+        if: always()
+        run: |
+          mkdir -p verification_logs verification_hashes
+          lean --version 2>&1 | tee verification_logs/lean_version.txt
+          lake --version 2>&1 | tee verification_logs/lake_version.txt
+          sha256sum proof_mirrors/*.lean lakefile.lean lean-toolchain \
+            | tee verification_hashes/lean_sources_sha256.txt
+
+      - name: Upload Lean verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: lean-verification-logs
+          path: |
+            verification_logs/
+            verification_hashes/
+          retention-days: 30
+
+  coq:
+    name: Coq verification
+    runs-on: ubuntu-latest
+    needs: static-and-schema
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Coq
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y coq
+
+      - name: Coq build
+        run: |
+          mkdir -p verification_logs verification_hashes
+          coqc --version 2>&1 | tee verification_logs/coq_version.txt
+          coqc proof_mirrors/V0ValidatorCore.v 2>&1 | tee verification_logs/coq_build.log
+          sha256sum proof_mirrors/*.v _CoqProject \
+            | tee verification_hashes/coq_sources_sha256.txt
+
+      - name: Upload Coq verification logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: coq-verification-logs
+          path: |
+            verification_logs/
+            verification_hashes/
+          retention-days: 30
+
+  freeze-readiness:
+    name: Freeze readiness
+    runs-on: ubuntu-latest
+    needs: [static-and-schema, lean, coq]
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Mark compiler-backed verification passed
+        run: |
+          mkdir -p freeze_evidence
+          echo "PASS_COMPILER_BACKED" | tee freeze_evidence/status.txt
+          date -u +"%Y-%m-%dT%H:%M:%SZ" | tee freeze_evidence/verified_at_utc.txt
+          git rev-parse HEAD | tee freeze_evidence/git_commit.txt
+
+      - name: Upload freeze evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: v0-validator-freeze-evidence
+          path: freeze_evidence/
+          retention-days: 90
